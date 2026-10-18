@@ -1,0 +1,99 @@
+schema_version: 2
+model:
+  model_path: /path/to/u15_architecture
+  tokenizer_path: /path/to/u15_extended_tokenizer
+  weight_path: /path/to/checkpoints/0003000/generator/model.safetensors
+  backbone:
+    type: neo_qwen3
+  understanding:
+    type: conv_patch
+    hidden_size: 1024
+  generation:
+    prediction_type: clean
+    timestep_zero_is_clean: false
+    t_eps: 0.05
+    noise_scale: 1.0
+    noise_scale_mode: resolution
+    noise_scale_base_image_seq_len: 64
+    representation: pixel
+    input_embedder: conv_patch
+    output_head: conv
+    bottleneck_dim: 128
+    noise_scale_max_value: 16.0
+    add_noise_scale_embedding: true
+    meanflow: null
+  capabilities:
+    generation: true
+    understanding: true
+  position_geometry:
+    und_max_num_patch_per_side: 256
+    gen_max_num_patch_per_side: 256
+  inference_sampling:
+    solver: euler
+    inference_steps: 8
+    timestep_shift: 3.0
+    txt_cfg: 1.0
+    image_cfg: 1.0
+    txtimg_cfg: 1.0
+    solver_state_dtype: float32
+  lora: null
+  base_weight_path: null
+dataset:
+  packing:
+    rope_type: NeoUnify3D
+  protocol:
+    thinking_method: tag
+    supervise_think_start: false
+    force_supervise_think_end: false
+    enable_und_loss: false
+    enable_gen_loss: true
+    use_clean_gen: false
+    always_supervise_im_end: false
+    interleave_imend_drop_prob: 0.0
+    cfg_txt_uncond_drop_prob: 0.0
+    cfg_img_uncond_drop_prob: 0.0
+    cfg_txt_img_uncond_drop_prob: 0.0
+    keep_system_prompt_in_text_dropout: true
+    multi_turn_condition_noise:
+      enabled: false
+      std: 0.01
+      probability: 0.5
+    joint_denoising:
+      enabled: false
+      shared_timestep: true
+      bidirectional_attention: true
+      loss_reduction: round
+  image_transform:
+    allow_upscale: true
+    und_patch_size: 32
+    gen_patch_size: 32
+    und_max_image_size: 4096
+    und_min_image_size: 512
+    gen_max_image_size: 4096
+    gen_min_image_size: 512
+    und_image_normalization: imagenet
+    und_min_pixels: 1866240
+    und_max_pixels: 2280960
+    und_downsample_pixels: 2073600
+    gen_min_pixels: 1866240
+    gen_max_pixels: 2280960
+    gen_downsample_pixels: 2073600
+    pixel_budget:
+      pixel_counts: []
+      probabilities: []
+inference:
+  output_dir: outputs/demo
+  checkpoint_runtime_metadata: ignore
+  codec_device: cuda:0
+  max_memory_per_gpu: null
+  offload_folder: offload
+  seed: 42
+  max_text_tokens: 2048
+  inference_steps: null
+  timestep_shift: null
+  txt_cfg: null
+  image_cfg: null
+  txtimg_cfg: null
+  history_window:
+    max_images: null
+    keep_initial_image: true

@@ -1,0 +1,7 @@
+{
+  "image": "input.jpg",
+  "prompts": [
+    "Change the mug to blue. Keep everything else unchanged.",
+    "Add white stripes to the blue mug. Keep the composition unchanged."
+  ]
+}
