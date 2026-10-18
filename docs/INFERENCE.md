@@ -1,6 +1,6 @@
 # Checkpoint setup
 
-Run commands from the repository root. Multi-turn editing needs a saved checkpoint, its architecture resources, and its **extended U1.5 tokenizer**. Checkpoints are not bundled with the code.
+Run commands from the repository root. Multi-turn editing needs a saved checkpoint, its architecture resources, and its **extended U1.5 tokenizer**. Download checkpoints from [Hugging Face](https://huggingface.co/houyuanchen/MT-Forcing).
 
 ## Required files
 

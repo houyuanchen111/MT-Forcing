@@ -26,7 +26,7 @@
   <sup>‡</sup> Co-corresponding authors
 </p>
 
-**[Project Page](https://houyuanchen111.github.io/mt-forcing.github.io/)** &nbsp; · &nbsp; **arXiv: coming soon** &nbsp; · &nbsp; **Checkpoints: coming soon**
+**[Project Page](https://houyuanchen111.github.io/mt-forcing.github.io/)** &nbsp; · &nbsp; **arXiv: coming soon** &nbsp; · &nbsp; **[Checkpoints](https://huggingface.co/houyuanchen/MT-Forcing)**
 
 </div>
 
