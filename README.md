@@ -26,7 +26,7 @@
   <sup>‡</sup> Co-corresponding authors
 </p>
 
-**[Project Page](https://houyuanchen111.github.io/mt-forcing.github.io/)** &nbsp; · &nbsp; **arXiv: coming soon** &nbsp; · &nbsp; **[Checkpoints](https://huggingface.co/houyuanchen/MT-Forcing)**
+**[Project Page](https://houyuanchen111.github.io/mt-forcing.github.io/)** &nbsp; · &nbsp; **[arXiv](https://arxiv.org/pdf/2610.25404)** &nbsp; · &nbsp; **[Checkpoints](https://huggingface.co/houyuanchen/MT-Forcing)**
 
 </div>
 
@@ -85,11 +85,26 @@ Results are saved under `outputs/demo/round_000/`, `round_001/`, etc. Use a new 
 
 ## Citation
 
+If you find this work useful, please cite [MT Forcing](https://arxiv.org/abs/2610.25404) and [MTEdit](https://arxiv.org/abs/2610.23751), which introduces the multi-turn editing dataset and MTEdit-Bench.
+
 ```bibtex
 @misc{chen2026mtforcing,
-  title  = {{MT Forcing}: Towards Stable and Consistent Multi-Turn Image Editing with Autoregressive Diffusion},
-  author = {Houyuan Chen and Fanzhou Wang and Xiangyu Fan and Zesong Qiu and Yukun Wei and Songlin Yang and Zhitao Yang and Lvmin Zhang and Pei Yang and Hao Zhao and Lei Yang and Anyi Rao},
-  year   = {2026},
-  url    = {TODO}
+  title         = {{MT Forcing}: Towards Stable and Consistent Multi-Turn Image Editing with Autoregressive Diffusion},
+  author        = {Houyuan Chen and Fanzhou Wang and Xiangyu Fan and Zesong Qiu and Yukun Wei and Songlin Yang and Zhitao Yang and Lvmin Zhang and Pei Yang and Hao Zhao and Lei Yang and Anyi Rao},
+  year          = {2026},
+  eprint        = {2610.25404},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2610.25404}
+}
+
+@misc{chen2026mtedit,
+  title         = {{MTEdit}: Packed Trajectories Beat Rollouts for Multi-Turn Image Editing},
+  author        = {Houyuan Chen and Fanzhou Wang and Xiangyu Fan and Songlin Yang and Zhitao Yang and Lvmin Zhang and Pei Yang and Hao Zhao and Lei Yang and Anyi Rao},
+  year          = {2026},
+  eprint        = {2610.23751},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2610.23751}
 }
 ```
