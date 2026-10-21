@@ -15,7 +15,7 @@
   <a href="https://lllyasviel.github.io/lvmin_zhang/">Lvmin Zhang</a><sup>3</sup>,
   <a href="https://scholar.google.com/citations?user=muMqKAcAAAAJ">Pei Yang</a><sup>1,2</sup>,
   <a href="https://sites.google.com/view/fromandto">Hao Zhao</a><sup>4,‡</sup>,
-  Dahua Lin<sup>1</sup>,
+  <a href="https://dahua.site/">Dahua Lin</a><sup>1</sup>,
   <a href="https://yanglei.me/">Lei Yang</a><sup>1,‡</sup>,
   <a href="https://anyirao.com/">Anyi Rao</a><sup>2,‡</sup>
 </p>
