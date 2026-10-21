@@ -15,6 +15,7 @@
   <a href="https://lllyasviel.github.io/lvmin_zhang/">Lvmin Zhang</a><sup>3</sup>,
   <a href="https://scholar.google.com/citations?user=muMqKAcAAAAJ">Pei Yang</a><sup>1,2</sup>,
   <a href="https://sites.google.com/view/fromandto">Hao Zhao</a><sup>4,‡</sup>,
+  Dahua Lin<sup>1</sup>,
   <a href="https://yanglei.me/">Lei Yang</a><sup>1,‡</sup>,
   <a href="https://anyirao.com/">Anyi Rao</a><sup>2,‡</sup>
 </p>
@@ -90,7 +91,7 @@ If you find this work useful, please cite [MT Forcing](https://arxiv.org/abs/261
 ```bibtex
 @misc{chen2026mtforcing,
   title         = {{MT Forcing}: Towards Stable and Consistent Multi-Turn Image Editing with Autoregressive Diffusion},
-  author        = {Houyuan Chen and Fanzhou Wang and Xiangyu Fan and Zesong Qiu and Yukun Wei and Songlin Yang and Zhitao Yang and Lvmin Zhang and Pei Yang and Hao Zhao and Lei Yang and Anyi Rao},
+  author        = {Houyuan Chen and Fanzhou Wang and Xiangyu Fan and Zesong Qiu and Yukun Wei and Songlin Yang and Zhitao Yang and Lvmin Zhang and Pei Yang and Hao Zhao and Dahua Lin and Lei Yang and Anyi Rao},
   year          = {2026},
   eprint        = {2610.25404},
   archivePrefix = {arXiv},
