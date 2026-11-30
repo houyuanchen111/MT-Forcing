@@ -31,6 +31,8 @@ class KVCacheProtocol(Protocol):
     @property
     def seq_lens(self) -> int: ...
 
+    def truncate(self, length: int) -> None: ...
+
 
 class DualStreamInferenceModelProtocol(Protocol):
 

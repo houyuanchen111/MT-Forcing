@@ -37,7 +37,7 @@ class InferenceDatasetConfig(DatasetConfig):
 
 class HistoryWindowConfig(InferenceBaseConfig):
 
-    max_images: int | None = Field(default=None, strict=True, ge=1)
+    max_images: int | None = Field(default=8, strict=True, ge=1)
     keep_initial_image: bool = Field(default=True, strict=True)
 
 

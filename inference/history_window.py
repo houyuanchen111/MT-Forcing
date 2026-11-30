@@ -7,6 +7,7 @@ from config.inference_config import HistoryWindowConfig
 from utils.multimodal_protocol import ConditionDropoutDecision
 
 from .dual_stream_adapter import (
+    DualStreamContext,
     DualStreamModelAdapter,
     GeneratedImageState,
     HistoryImageState,
@@ -41,6 +42,29 @@ class HistoryTurn:
     image: HistoryImageState
 
 
+@dataclass(frozen=True)
+class SeedPrefix:
+    """Physical cache lengths and logical position just after the seed image."""
+
+    und_length: int
+    gen_length: int
+    temporal_cursor: int
+
+    @classmethod
+    def capture(cls, branch: DualStreamContext) -> SeedPrefix:
+        return cls(
+            branch.und_kvcache.seq_lens,
+            branch.gen_kvcache.seq_lens,
+            branch.temporal_cursor,
+        )
+
+    def restore(self, branch: DualStreamContext) -> None:
+        branch.und_kvcache.truncate(self.und_length)
+        branch.gen_kvcache.truncate(self.gen_length)
+        branch.temporal_cursor = self.temporal_cursor
+        branch.next_logits = None
+
+
 class WindowedInferenceBackend(InferenceBackend):
 
     adapter: DualStreamModelAdapter
@@ -59,6 +83,7 @@ class WindowedInferenceBackend(InferenceBackend):
         self.history_window = history_window
         self._history_turns: list[HistoryTurn] = []
         self._history_seed: HistoryImageState | None = None
+        self._seed_prefix: dict[ConditionDropoutDecision | None, SeedPrefix] = {}
         self._seed_round: int | None = None
         self._system_prompt: str | None = None
         self._recording_actions: list[ReplayTokens | HistoryImageState] | None = None
@@ -75,6 +100,7 @@ class WindowedInferenceBackend(InferenceBackend):
     ) -> None:
         self._history_turns = []
         self._history_seed = None
+        self._seed_prefix.clear()
         self._seed_round = None
         self._system_prompt = system_prompt
         self._recording_actions = None
@@ -121,12 +147,15 @@ class WindowedInferenceBackend(InferenceBackend):
             self._history_seed = self.adapter.prepare_history_input(
                 images[0].value, vae_generator=self.rng.vae
             )
-            events = [
-                BackendEvent.image("user", self._history_seed)
-                if event.kind is EventKind.IMAGE
-                else event
-                for event in events
-            ]
+            seed_index = next(
+                i for i, event in enumerate(events) if event.kind is EventKind.IMAGE
+            )
+            events.pop(seed_index)
+            # The reusable seed prefix must precede every edit instruction.
+            events.insert(
+                0 if self.history_window.keep_initial_image else seed_index,
+                BackendEvent.image("user", self._history_seed),
+            )
 
         retained_count = max_images - 1
         rebuild = len(self._history_turns) > retained_count
@@ -172,6 +201,25 @@ class WindowedInferenceBackend(InferenceBackend):
             )
         )
         return outputs
+
+    def _branches(self) -> dict[ConditionDropoutDecision | None, DualStreamContext]:
+        return {None: self.context, **self.context.unconditional_branches}
+
+    def _prefill_through_image(
+        self,
+        event: BackendEvent,
+        text: str,
+        unconditional_text: Mapping[ConditionDropoutDecision, str],
+    ) -> None:
+        # Only the seed is serialized as a user image in this backend. Replay
+        # resumes inside that same user message, immediately before </img>.
+        if self._seed_prefix:
+            return
+        super()._prefill_through_image(event, text, unconditional_text)
+        if self.history_window.keep_initial_image:
+            self._seed_prefix = {
+                key: SeedPrefix.capture(branch) for key, branch in self._branches().items()
+            }
 
     def _begin_assistant_recording(self) -> None:
         self._recording_actions = []
@@ -224,13 +272,14 @@ class WindowedInferenceBackend(InferenceBackend):
 
     def _rebuild_history(self) -> None:
         self._recording_actions = None
-        self.release_session_model_state()
-        self._reset(
-            unconditional_dropout_decisions=tuple(
-                branch.dropout_decision
-                for branch in self._session_image_generation.active_cfg_branches()
-            ),
-        )
+        decisions = tuple(self.context.unconditional_branches)
+        if self._seed_prefix:
+            for key, branch in self._branches().items():
+                self._seed_prefix[key].restore(branch)
+            self._reset_replay_state(decisions)
+        else:
+            self.release_session_model_state()
+            self._reset(unconditional_dropout_decisions=decisions)
         prefix = (
             [BackendEvent.text("system", self._system_prompt)]
             if self._system_prompt is not None

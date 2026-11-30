@@ -46,7 +46,16 @@ bash scripts/inference.sh configs/local_demo.yaml examples/edit.json
 
 Sampling overrides default to `null` in exported configurations, retaining the checkpoint's settings. The example configuration uses an eight-step Euler solver and 1080p pixel budgets; image dimensions follow the source aspect ratio and patch alignment.
 
-`inference.history_window.max_images=null` retains the full history. Set a positive integer to bound the image context; `keep_initial_image=true` retains the source image when rebuilding the cache.
+The default history window holds eight images before generation. The original
+image occupies the first slot. Edits 1–8 use all previous turns. Starting with
+edit 9, the window slides before every edit. Edit 9 retains instruction/result
+pairs 2–8, edit 10 retains pairs 3–9, and so on. On each slide,
+both streams and each active CFG branch reuse their original image prefix and
+replay the retained turns at their new positions.
+
+Set `inference.history_window.max_images` to a positive integer to change the
+window size, or to `null` for full history. With `keep_initial_image: false`,
+a generated image becomes the new seed when the window slides.
 
 ## Attention backend
 

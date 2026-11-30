@@ -424,6 +424,11 @@ class InferenceBackend:
         self.context = self.adapter.new_context(
             unconditional_dropout_decisions=unconditional_dropout_decisions
         )
+        self._reset_replay_state(unconditional_dropout_decisions)
+
+    def _reset_replay_state(
+        self, unconditional_dropout_decisions: Sequence[ConditionDropoutDecision]
+    ) -> None:
         self._deferred_suffix_text = ""
         self._pending_unconditional_token_ids = {
             decision: [] for decision in unconditional_dropout_decisions
@@ -472,21 +477,6 @@ class InferenceBackend:
                 or self.config.keep_system_prompt_in_text_dropout
             )
 
-        def flush_pending() -> None:
-            nonlocal pending_text
-            if pending_text:
-                self._force_tokens(
-                    self.adapter.encode_text(pending_text),
-                    {
-                        decision: self.adapter.encode_text(text)
-                        for decision, text in pending_unconditional_text.items()
-                    },
-                    flush_unconditional=True,
-                )
-                pending_text = ""
-                for decision in active_decisions:
-                    pending_unconditional_text[decision] = ""
-
         for event in input_events:
             if event.role != current_role:
                 if current_role is not None:
@@ -522,16 +512,11 @@ class InferenceBackend:
                 pending_text += IMG_START_TEXT
                 for decision in active_decisions:
                     pending_unconditional_text[decision] += IMG_START_TEXT
-                flush_pending()
-                self._materialize_generated_image()
-                self.context = self.adapter.commit_input_image(
-                    self.context,
-                    event.value,
-                    vae_generator=self.rng.vae,
-                )
-                pending_text += IMG_END_TEXT
+                self._prefill_through_image(event, pending_text, pending_unconditional_text)
+                # Tokenize the closer together with the text that follows it.
+                pending_text = IMG_END_TEXT
                 for decision in active_decisions:
-                    pending_unconditional_text[decision] += IMG_END_TEXT
+                    pending_unconditional_text[decision] = IMG_END_TEXT
             else:
                 raise ValueError(f"unsupported event kind: {event.kind}")
 
@@ -574,6 +559,22 @@ class InferenceBackend:
                 decision: list(self.adapter.encode_text(text))
                 for decision, text in pending_unconditional_text.items()
             },
+        )
+
+    def _prefill_through_image(
+        self,
+        event: BackendEvent,
+        text: str,
+        unconditional_text: Mapping[ConditionDropoutDecision, str],
+    ) -> None:
+        self._force_tokens(
+            self.adapter.encode_text(text),
+            {key: self.adapter.encode_text(value) for key, value in unconditional_text.items()},
+            flush_unconditional=True,
+        )
+        self._materialize_generated_image()
+        self.context = self.adapter.commit_input_image(
+            self.context, event.value, vae_generator=self.rng.vae
         )
 
     @staticmethod

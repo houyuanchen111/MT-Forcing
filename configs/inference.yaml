@@ -95,5 +95,5 @@ inference:
   image_cfg: null
   txtimg_cfg: null
   history_window:
-    max_images: null
+    max_images: 8
     keep_initial_image: true

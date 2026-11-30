@@ -27,6 +27,15 @@ class StreamKVCache:
     def seq_lens(self) -> int:
         return self._lengths[0]
 
+    def truncate(self, length: int) -> None:
+        """Keep a committed prefix in place and invalidate joined attention views."""
+        if not 0 <= length <= min(self._lengths):
+            raise ValueError("cannot truncate beyond a committed cache prefix")
+        for layer in range(self._num_layers):
+            self._lengths[layer] = length
+            self._versions[layer] += 1
+            self._scratch_prefix_signatures[layer] = None
+
     def _validate_layer(self, layer_idx: int) -> None:
         if not 0 <= layer_idx < self._num_layers:
             raise IndexError(f"cache layer index out of range: {layer_idx}")

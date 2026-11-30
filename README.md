@@ -82,6 +82,10 @@ python -m inference.run \
   --request examples/edit.json
 ```
 
+By default, the first eight edits use all available history. Starting with edit 9,
+each edit uses the original image, the seven most recent instruction/result
+pairs, and the current instruction. The original image KV cache is reused.
+
 Results are saved under `outputs/demo/round_000/`, `round_001/`, etc. Use a new output directory for each run. See [checkpoint setup](docs/INFERENCE.md) for the required files and configuration options.
 
 ## Citation
