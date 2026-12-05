@@ -54,10 +54,9 @@ both streams and each active CFG branch reuse their original image prefix and
 replay the retained turns at their new positions.
 
 PE-expanded prompts may start with `Edit the latest image for this edit (Image-N)`.
-With FIFO8, the runner numbers that source by edit. Rounds 2 through 9 use Image-2 through
-Image-9, and round 10 uses Image-10. For example, on round 9 an old
-`(Image-8)` in that opening becomes `(Image-9)`. A reference to the original
-seed `(Image-1)` later in the prompt still points to the seed. Each round's
+With the default FIFO8, edits 2 through 9 use `Image-2` through `Image-9`
+in that opening. Every subsequent edit reuses `Image-9` as the window slides.
+A later reference to the original seed keeps its `Image-1` label. Each round's
 `prompt.txt` records the text passed to the editor.
 
 Set `inference.history_window.max_images` to a positive integer to change the

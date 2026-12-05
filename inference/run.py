@@ -11,7 +11,7 @@ from PIL import Image
 from pydantic import Field, model_validator
 
 from config.base import InferenceBaseConfig
-from config.inference_config import load_inference_config
+from config.inference_config import HistoryWindowConfig, load_inference_config
 from utils.image_geometry import ImageResizeConstraints
 from utils.logging import configure_logging
 from utils.multimodal_protocol import default_system_prompt
@@ -20,7 +20,7 @@ from .image_utils import estimate_image_size
 from .inference_backend import BackendEvent, EventKind, TurnConfig
 from .runtime import load_backend
 
-# PE can label the editing base by its FIFO slot instead of its session number.
+# Only the explicit PE editing-base label is normalized. Later references stay literal.
 _PE_SOURCE_LABEL = re.compile(
     r"^(\s*Edit the (?:latest|current) image(?: for this edit)?\s*\(Image[- ])"
     r"[0-9]+(?=\))",
@@ -28,7 +28,12 @@ _PE_SOURCE_LABEL = re.compile(
 )
 
 
-def _number_pe_source(prompt: str, image_number: int) -> str:
+def _number_pe_source(prompt: str, edit_number: int, window: HistoryWindowConfig) -> str:
+    image_number = edit_number
+    if window.max_images == 1 and window.keep_initial_image:
+        image_number = 1
+    elif window.max_images is not None:
+        image_number = min(edit_number, window.max_images + 1)
     return _PE_SOURCE_LABEL.sub(lambda match: f"{match[1]}{image_number}", prompt)
 
 
@@ -112,11 +117,10 @@ def main() -> None:
     rounds: list[dict[str, object]] = []
     manifest["rounds"] = rounds
     window = config.inference.history_window
-    seed_only = window.max_images == 1 and window.keep_initial_image
     try:
         with torch.no_grad():
             for index, prompt in enumerate(request.prompts):
-                prompt = _number_pe_source(prompt, 1 if seed_only else index + 1)
+                prompt = _number_pe_source(prompt, index + 1, window)
                 events = []
                 if index == 0:
                     events.append(BackendEvent.image("user", image))
