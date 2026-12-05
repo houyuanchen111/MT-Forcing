@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from dataclasses import asdict
 from pathlib import Path
 
@@ -18,6 +19,17 @@ from utils.multimodal_protocol import default_system_prompt
 from .image_utils import estimate_image_size
 from .inference_backend import BackendEvent, EventKind, TurnConfig
 from .runtime import load_backend
+
+# PE can label the editing base by its FIFO slot instead of its session number.
+_PE_SOURCE_LABEL = re.compile(
+    r"^(\s*Edit the (?:latest|current) image(?: for this edit)?\s*\(Image[- ])"
+    r"[0-9]+(?=\))",
+    re.IGNORECASE,
+)
+
+
+def _number_pe_source(prompt: str, image_number: int) -> str:
+    return _PE_SOURCE_LABEL.sub(lambda match: f"{match[1]}{image_number}", prompt)
 
 
 class ImageRequest(InferenceBaseConfig):
@@ -99,9 +111,12 @@ def main() -> None:
     }
     rounds: list[dict[str, object]] = []
     manifest["rounds"] = rounds
+    window = config.inference.history_window
+    seed_only = window.max_images == 1 and window.keep_initial_image
     try:
         with torch.no_grad():
             for index, prompt in enumerate(request.prompts):
+                prompt = _number_pe_source(prompt, 1 if seed_only else index + 1)
                 events = []
                 if index == 0:
                     events.append(BackendEvent.image("user", image))

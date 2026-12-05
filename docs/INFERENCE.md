@@ -53,6 +53,13 @@ pairs 2–8, edit 10 retains pairs 3–9, and so on. On each slide,
 both streams and each active CFG branch reuse their original image prefix and
 replay the retained turns at their new positions.
 
+PE-expanded prompts may start with `Edit the latest image for this edit (Image-N)`.
+With FIFO8, the runner numbers that source by edit. Rounds 2 through 9 use Image-2 through
+Image-9, and round 10 uses Image-10. For example, on round 9 an old
+`(Image-8)` in that opening becomes `(Image-9)`. A reference to the original
+seed `(Image-1)` later in the prompt still points to the seed. Each round's
+`prompt.txt` records the text passed to the editor.
+
 Set `inference.history_window.max_images` to a positive integer to change the
 window size, or to `null` for full history. With `keep_initial_image: false`,
 a generated image becomes the new seed when the window slides.
