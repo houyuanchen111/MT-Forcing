@@ -62,7 +62,7 @@ python -m inference.prepare \
   --output-dir outputs/demo
 ```
 
-Put your source image at `examples/input.jpg` and edit [examples/edit.json](examples/edit.json). For short instructions, we recommend expanding each turn with the [prompt enhancer](#recommended-prompt-enhancer).
+Put your source image at `examples/input.jpg` and edit [examples/edit.json](examples/edit.json). For short instructions, we recommend expanding each turn with the [prompt enhancer](#prompt-enhancer).
 
 ```json
 {
@@ -88,7 +88,7 @@ pairs, and the current instruction. The original image KV cache is reused.
 
 Results are saved under `outputs/demo/round_000/`, `round_001/`, etc. Use a new output directory for each run. See [checkpoint setup](docs/INFERENCE.md) for the required files and configuration options.
 
-## Recommended prompt enhancer
+## Prompt Enhancer
 
 We recommend using **MT-Forcing-Prompt-Enhancer (PE)** for short editing requests. PE sees the image and expands the request into an English instruction that specifies both the change and what to preserve. For example, for “replace the pink flower on the kitten’s collar with a red rose,” PE picked out the central flower and specified that the other flowers, ribbon, kitten and hands should keep their positions.
 
@@ -113,14 +113,25 @@ pe = Qwen3_5ForConditionalGeneration.from_pretrained(
     weights, dtype=torch.bfloat16, device_map="cuda:0"
 ).eval()
 
+# System message used for PE training.
+SYSTEM_PROMPT = (
+    "Enhance the user's image-editing request into a detailed English prompt for an image "
+    "editor. Each turn supplies the current source image. At turn t, use Image-t as the "
+    "editing base and describe how to produce Image-(t+1). Use earlier images and "
+    "instructions as history. Preserve prior edits and all details outside the requested "
+    "change.\n"
+    "For a camera orbit, follow the requested direction and angle around the stationary "
+    "scene. Explain the resulting viewpoint, framing, visible surfaces and occlusions. "
+    "Maintain elevation and focal length unless requested otherwise. For other edits, "
+    "specify the requested change and the appearance, identity, layout and viewpoint that "
+    "should be preserved. Return only the enhanced English editing prompt.\n"
+)
+
+
 @torch.inference_mode()
 def expand(source_image, instruction):
     messages = [
-        {"role": "system", "content": (
-            "Expand the request into a detailed English image-editing prompt. "
-            "Describe the requested change and preserve prior edits and all "
-            "details outside it. Return only the editing prompt."
-        )},
+        {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": [
             {"type": "image", "image": source_image},
             {"type": "text", "text": instruction},
