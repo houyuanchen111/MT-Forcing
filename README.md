@@ -62,7 +62,7 @@ python -m inference.prepare \
   --output-dir outputs/demo
 ```
 
-Put your source image at `examples/input.jpg` and edit [examples/edit.json](examples/edit.json):
+Put your source image at `examples/input.jpg` and edit [examples/edit.json](examples/edit.json). For short instructions, we recommend expanding each turn with the [prompt enhancer](#recommended-prompt-enhancer).
 
 ```json
 {
@@ -87,6 +87,57 @@ each edit uses the original image, the seven most recent instruction/result
 pairs, and the current instruction. The original image KV cache is reused.
 
 Results are saved under `outputs/demo/round_000/`, `round_001/`, etc. Use a new output directory for each run. See [checkpoint setup](docs/INFERENCE.md) for the required files and configuration options.
+
+## Recommended prompt enhancer
+
+We recommend using **MT-Forcing-Prompt-Enhancer (PE)** for short editing requests. PE sees the image and expands the request into an English instruction that specifies both the change and what to preserve. For example, for “replace the pink flower on the kitten’s collar with a red rose,” PE picked out the central flower and specified that the other flowers, ribbon, kitten and hands should keep their positions.
+
+We prepare one expanded prompt per edit and pass them to the editor in order. For the first edit, give PE the original image. For a follow-up such as “add white stripes,” give PE the image showing the result of the preceding edit so it can see the blue mug the user is referring to. When preparing prompts from an existing trajectory, use the source image for each corresponding turn.
+
+Download the enhancer into the working directory. [Prompt enhancer weights](https://huggingface.co/houyuanchen/MT-Forcing/tree/main/MT-Forcing-Prompt-Enhancer)
+
+```bash
+hf download houyuanchen/MT-Forcing --include 'MT-Forcing-Prompt-Enhancer/*' --local-dir .
+```
+
+The following example expands one instruction in the quick-start environment:
+
+```python
+import torch
+from PIL import Image
+from transformers import AutoProcessor, Qwen3_5ForConditionalGeneration
+
+weights = "./MT-Forcing-Prompt-Enhancer"
+processor = AutoProcessor.from_pretrained(weights)
+pe = Qwen3_5ForConditionalGeneration.from_pretrained(
+    weights, dtype=torch.bfloat16, device_map="cuda:0"
+).eval()
+
+@torch.inference_mode()
+def expand(source_image, instruction):
+    messages = [
+        {"role": "system", "content": (
+            "Expand the request into a detailed English image-editing prompt. "
+            "Describe the requested change and preserve prior edits and all "
+            "details outside it. Return only the editing prompt."
+        )},
+        {"role": "user", "content": [
+            {"type": "image", "image": source_image},
+            {"type": "text", "text": instruction},
+        ]},
+    ]
+    inputs = processor.apply_chat_template(
+        messages, tokenize=True, add_generation_prompt=True, enable_thinking=False,
+        return_dict=True, return_tensors="pt",
+    ).to(pe.device)
+    tokens = pe.generate(**inputs, do_sample=False, max_new_tokens=768)
+    return processor.decode(tokens[0, inputs.input_ids.shape[1]:], skip_special_tokens=True).strip()
+
+with Image.open("examples/input.jpg") as source:
+    print(expand(source.convert("RGB"), "Turn the mug blue."))
+```
+
+Put each returned string in the corresponding `prompts` entry of `examples/edit.json`, then run the quick-start command. `inference.run` reads these prepared prompts and saves the instruction it used in each round’s `prompt.txt`. With the default FIFO8, the original seed stays `Image-1`. If the expanded prompt opens with `Edit the latest image for this edit (Image-N)`, the editor caps that label at `Image-9` from edit 9 onward.
 
 ## Citation
 
